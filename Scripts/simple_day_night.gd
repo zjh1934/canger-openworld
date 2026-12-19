@@ -26,6 +26,7 @@ var moon : DirectionalLight3D = null
 var _shadows_enabled : bool = true
 var _sky_shader_mode : bool = false
 var _update_accum : float = 0.0
+var _settings : Node = null
 
 func _ready():
 	if has_node("FadeTransition"):
@@ -34,9 +35,10 @@ func _ready():
 	# Start at roughly 12:00 PM (Noon) so it's bright immediately
 	time_passed = day_length_seconds * 0.5
 
-	var settings = get_node("/root/GlobalSettings")
-	_shadows_enabled = settings.shadows_enabled
-	_sky_shader_mode = settings.use_sky_shader
+	_settings = get_node("/root/GlobalSettings")
+	_shadows_enabled = _settings.shadows_enabled
+	_sky_shader_mode = _settings.use_sky_shader
+	_settings.settings_changed.connect(_on_settings_changed)
 
 	# Grab existing sun
 	for child in get_children():
@@ -64,55 +66,7 @@ func _ready():
 			break
 
 	if env and env.environment:
-		var new_sky = Sky.new()
-
-		if _sky_shader_mode:
-			# 风格化天空（选项菜单可切回）
-			var mat = ShaderMaterial.new()
-			mat.shader = load("res://sky.gdshader")
-			mat.set_shader_parameter("day_top_color", Color(0.1, 0.6, 1.0))
-			mat.set_shader_parameter("day_bottom_color", Color(0.4, 0.8, 1.0))
-			mat.set_shader_parameter("sunset_top_color", Color(0.7, 0.75, 1.0))
-			mat.set_shader_parameter("sunset_bottom_color", Color(1.0, 0.5, 0.7))
-			mat.set_shader_parameter("night_top_color", Color(0.02, 0.0, 0.04))
-			mat.set_shader_parameter("night_bottom_color", Color(0.1, 0.0, 0.2))
-			mat.set_shader_parameter("horizon_color", Color(0.0, 0.7, 0.8))
-			mat.set_shader_parameter("horizon_blur", 0.5)
-			mat.set_shader_parameter("sun_color", Color(10.0, 8.0, 1.0))
-			mat.set_shader_parameter("sun_sunset_color", Color(10.0, 0.0, 0.0))
-			mat.set_shader_parameter("moon_color", Color(1.0, 0.95, 0.7))
-			mat.set_shader_parameter("clouds_speed", 2.0)
-			mat.set_shader_parameter("clouds_scale", 3.0)
-			mat.set_shader_parameter("clouds_cutoff", 0.3)
-			mat.set_shader_parameter("clouds_fuzziness", 0.5)
-			mat.set_shader_parameter("stars_texture", load("res://Textures/stars.png"))
-			mat.set_shader_parameter("stars_speed", 1.0)
-			new_sky.sky_material = mat
-		else:
-			# 写实天空：HDRI 全景 + 天光；加载失败时退回程序化天空
-			var panorama = load(HDRI_PATH)
-			if panorama is Texture2D:
-				var pano_mat = PanoramaSkyMaterial.new()
-				pano_mat.panorama = panorama
-				new_sky.sky_material = pano_mat
-			else:
-				var proc_mat = ProceduralSkyMaterial.new()
-				proc_mat.sky_top_color = Color(0.12, 0.30, 0.60)
-				proc_mat.sky_horizon_color = Color(0.72, 0.80, 0.88)
-				proc_mat.ground_bottom_color = Color(0.16, 0.17, 0.15)
-				proc_mat.ground_horizon_color = Color(0.42, 0.42, 0.38)
-				new_sky.sky_material = proc_mat
-
-		env.environment.sky = new_sky
-		env.environment.background_mode = Environment.BG_SKY
-		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-		env.environment.tonemap_mode = Environment.TONE_MAPPER_ACES
-		env.environment.tonemap_exposure = 1.0
-		env.environment.glow_enabled = true
-		env.environment.glow_intensity = 0.35
-		env.environment.fog_enabled = true
-		env.environment.fog_density = 0.0016
-		env.environment.fog_light_color = Color(0.66, 0.74, 0.82)
+		_configure_environment()
 
 	# Apply shadow settings
 	if sun:
@@ -125,6 +79,72 @@ func _ready():
 		moon.shadow_enabled = false
 
 	# 立即应用一次，避免开局 0.1s 内沿用场景默认值
+	_update_accum = 0.0
+	_apply_lighting()
+
+## 选项菜单可随时切换天空风格；配置集中在此，ready 与设置变更共用。
+func _configure_environment() -> void:
+	if not env or not env.environment: return
+	var new_sky = Sky.new()
+
+	if _sky_shader_mode:
+		# 风格化天空（选项菜单可切回）
+		var mat = ShaderMaterial.new()
+		mat.shader = load("res://sky.gdshader")
+		mat.set_shader_parameter("day_top_color", Color(0.1, 0.6, 1.0))
+		mat.set_shader_parameter("day_bottom_color", Color(0.4, 0.8, 1.0))
+		mat.set_shader_parameter("sunset_top_color", Color(0.7, 0.75, 1.0))
+		mat.set_shader_parameter("sunset_bottom_color", Color(1.0, 0.5, 0.7))
+		mat.set_shader_parameter("night_top_color", Color(0.02, 0.0, 0.04))
+		mat.set_shader_parameter("night_bottom_color", Color(0.1, 0.0, 0.2))
+		mat.set_shader_parameter("horizon_color", Color(0.0, 0.7, 0.8))
+		mat.set_shader_parameter("horizon_blur", 0.5)
+		mat.set_shader_parameter("sun_color", Color(10.0, 8.0, 1.0))
+		mat.set_shader_parameter("sun_sunset_color", Color(10.0, 0.0, 0.0))
+		mat.set_shader_parameter("moon_color", Color(1.0, 0.95, 0.7))
+		mat.set_shader_parameter("clouds_speed", 2.0)
+		mat.set_shader_parameter("clouds_scale", 3.0)
+		mat.set_shader_parameter("clouds_cutoff", 0.3)
+		mat.set_shader_parameter("clouds_fuzziness", 0.5)
+		mat.set_shader_parameter("stars_texture", load("res://Textures/stars.png"))
+		mat.set_shader_parameter("stars_speed", 1.0)
+		new_sky.sky_material = mat
+	else:
+		# 写实天空：HDRI 全景 + 天光；加载失败时退回程序化天空
+		var panorama = load(HDRI_PATH)
+		if panorama is Texture2D:
+			var pano_mat = PanoramaSkyMaterial.new()
+			pano_mat.panorama = panorama
+			new_sky.sky_material = pano_mat
+		else:
+			var proc_mat = ProceduralSkyMaterial.new()
+			proc_mat.sky_top_color = Color(0.12, 0.30, 0.60)
+			proc_mat.sky_horizon_color = Color(0.72, 0.80, 0.88)
+			proc_mat.ground_bottom_color = Color(0.16, 0.17, 0.15)
+			proc_mat.ground_horizon_color = Color(0.42, 0.42, 0.38)
+			new_sky.sky_material = proc_mat
+
+	env.environment.sky = new_sky
+	env.environment.background_mode = Environment.BG_SKY
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.environment.tonemap_exposure = 1.0
+	env.environment.glow_enabled = true
+	env.environment.glow_intensity = 0.35
+	env.environment.fog_enabled = true
+	env.environment.fog_density = 0.0016
+	env.environment.fog_light_color = Color(0.66, 0.74, 0.82)
+
+## 音量由 GlobalSettings 自己应用；这里只处理渲染侧设置。
+## 关键：风格化天空依赖 LIGHT0/LIGHT1 槽位，切换后必须立刻重算灯的可见性，
+## 否则从「写实 HDRI（灯被隐藏）」切过去时日月不显示。
+func _on_settings_changed() -> void:
+	if not _settings: return
+	_shadows_enabled = _settings.shadows_enabled
+	var sky_changed := _sky_shader_mode != _settings.use_sky_shader
+	_sky_shader_mode = _settings.use_sky_shader
+	if sky_changed:
+		_configure_environment()
 	_update_accum = 0.0
 	_apply_lighting()
 

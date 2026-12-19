@@ -183,10 +183,11 @@ func switch_weapon():
 		if x == weapon_index: weapon_holder.get_child(x).process_mode = PROCESS_MODE_INHERIT
 		else: weapon_holder.get_child(x).process_mode = PROCESS_MODE_DISABLED
 
-func buy_weapon(weapon_name:String):
+func buy_weapon(weapon_name:String, free: bool = false):
 	var weapon := weapon_holder.find_child(weapon_name)
-	if !weapon or weapon.price > money: return
-	add_money(-weapon.price)
+	if !weapon: return
+	if not free and weapon.price > money: return
+	if not free: add_money(-weapon.price)
 	ui.buy_weapon(weapon_name, weapon_count)
 	weapon_holder.move_child(weapon, weapon_count)
 	weapon_count += 1
@@ -207,16 +208,18 @@ func quit():
 	get_tree().quit()
 
 func save_game():
-	var file = GameSave.new()
-	file.money = total_money
-	file.purchases = purchases
-	file.position = position
-	ResourceSaver.save(file, "res://save.tres")
+	var err := GameSave.save_state(money, total_money, position, purchases)
+	if err != OK:
+		push_error("存档写入失败: " + error_string(err))
 
 func load_game():
-	var file = ResourceLoader.load("res://save.tres")
-	if !file: return
-	money = file.money
-	total_money = money
-	position = file.position
-	for x in file.purchases: buy_weapon(x)
+	var state := GameSave.load_state()
+	if state.is_empty(): return
+	money = state["money"]
+	total_money = state["total_money"]
+	add_money(0)
+	var saved_pos = state["position"]
+	if saved_pos != null:
+		position = saved_pos
+	for x in state["purchases"]:
+		buy_weapon(x, true)

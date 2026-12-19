@@ -49,6 +49,8 @@ func _on_shader_toggled(toggled_on: bool) -> void:
 
 func _on_volume_changed(value: float) -> void:
 	GlobalSettings.master_volume = value
+	# 拖动时就能听到变化，不必等 Apply；落盘仍由 Apply 统一负责。
+	GlobalSettings.apply_master_volume()
 
 func _on_apply_pressed() -> void:
 	GlobalSettings.save_settings()

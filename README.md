@@ -56,6 +56,23 @@ Android 上的 3D 写实向开放世界原型。第三人称探索、驾驶、�
 节流频率、编辑器生成不受剔除影响）做成 CI 门禁；`ci.yml` 还会用 headless
 真跑主场景 120 帧，让城市生成与昼夜/NPC 初始化实际执行一遍。
 
+## 存档与设置的持久化闭环
+
+上一轮解决"跑得动"，这一轮解决"存得住、切得动"。逐个把看得见但没接通的功能补成闭环：
+
+| 原缺陷 | 修法 |
+|---|---|
+| 存档写 `res://save.tres`，导出后 `res://` 是 PCK 只读路径，手机上金钱/武器/位置全丢 | 改为 `user://save.cfg` + `ConfigFile`（导出后唯一可写位置），带 `SAVE_VERSION` |
+| `.tres` 可内嵌 GDScript 子资源，从玩家可写目录 `load()` 会执行 `_init()` | 不用 `ResourceSaver`/`ResourceLoader` 做玩家存档 |
+| `save_game()` 写 `total_money`（累计收入），`load_game()` 却当余额读回 | 余额与累计收入分别持久化 |
+| 读档走 `buy_weapon()` 恢复武器，等于把买过的武器再扣一次钱 | 加 `free` 参数，读档恢复不扣款 |
+| 读档不刷新 HUD、落点可能卡进几何体或掉出地图 | `add_money(0)` 刷新 + `clamp_position()` 钳回世界边界 |
+| 音量滑块只写 `settings.cfg`，从未碰过音频总线 | `AudioServer` 主总线 + `linear_to_db()`，0 显式静音，拖动实时试听 |
+| 选项菜单改阴影/天空只落盘，要重启才生效 | `settings_changed` 信号，昼夜脚本订阅；切天空重建 sky material 并重算灯可见性 |
+
+`scripts/ci/check_persistence.py` 把这些不变量做成门禁，`tests/save_roundtrip.gd` 在 CI 里
+真实写一次再读一次，验证 `Vector3` / `Array[String]` 的往返与边界钳制——不是只看代码长得对。
+
 ## 跑起来
 
 - 桌面：Godot 4.4.1-stable 导入 `project.godot`，渲染器选 Mobile，F5

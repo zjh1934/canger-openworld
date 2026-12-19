@@ -28,9 +28,10 @@
 `version.txt` 是版本真相来源（release-please `simple` 策略管理）；`export_presets.cfg` 的
 `version/name` 由注释块注解同步进 Release PR，`version/code` 由 `scripts/ci/sync_version.py` 按 commit 计数在构建时写入。
 
-CI 除 actionlint / zizmor / Godot 导入外，还有两道门禁：`scripts/ci/check_perf_budget.py`
-校验移动端帧预算不变量（阴影距离、城区剔除距离、节流频率、编辑器生成不受影响），
-以及 headless 实跑主场景 120 帧。改渲染/生成/NPC 相关脚本时请一并跑这两个检查。
+CI 除 actionlint / zizmor / Godot 导入外，还有两道静态门禁：`scripts/ci/check_perf_budget.py`
+校验移动端帧预算不变量，`scripts/ci/check_persistence.py` 校验存档路径/音量落地/设置热更新；
+另有两个实跑：headless 主场景 120 帧，以及 `tests/save_roundtrip.gd` 的真实存档写读往返。
+改渲染、生成、NPC、存档或设置相关脚本时请一并跑这些检查。
 签名 keystore 存放在 Actions secret `ANDROID_KEYSTORE_BASE64`，本地导出如需签名请自行放置
 `release.keystore` / `debug.keystore`（已 gitignore）。
 

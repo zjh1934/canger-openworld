@@ -50,6 +50,8 @@ jobs:
           python3 scripts/ci/sync_version.py --check
       - name: Frame budget invariants
         run: python3 scripts/ci/check_perf_budget.py
+      - name: Save/settings persistence invariants
+        run: python3 scripts/ci/check_persistence.py
       - name: Cache Godot editor binary
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -85,3 +87,8 @@ jobs:
             echo "::error::runtime errors detected while running the main scene"
             exit 1
           fi
+      - name: Save roundtrip test (real write/read)
+        run: |
+          BIN=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 120 "$BIN" --headless --path . --script res://tests/save_roundtrip.gd 2>&1 | tee /tmp/godot-save.log
+          grep -q 'save roundtrip ok' /tmp/godot-save.log
