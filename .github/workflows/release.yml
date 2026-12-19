@@ -81,8 +81,11 @@ jobs:
           VERSION: ${{ needs.release-please.outputs.version }}
         run: |
           set -euo pipefail
-          apk=$(find dist -maxdepth 1 -name '*.apk' -print -quit)
-          test -n "$apk"
+          apk=$(find dist -type f -name '*.apk' -print -quit)
+          if [ -z "$apk" ]; then
+            echo "::error::no apk in dist: $(find dist -type f | head -20 | tr '\n' ' ')"; exit 1
+          fi
+          echo "::notice::using apk: $apk"
           rel_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$TAG" --jq .id)
           curl -fsS -X POST \
             -H "Authorization: Bearer ${GH_TOKEN}" \
