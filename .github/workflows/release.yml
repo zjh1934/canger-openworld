@@ -53,7 +53,9 @@ jobs:
           cp release.keystore debug.keystore
 
       - name: Stamp version/name and version/code
-        run: python3 scripts/ci/sync_version.py
+        run: |
+          python3 scripts/ci/sync_version.py
+          python3 scripts/ci/sync_version.py --check
 
       - name: Godot Export
         id: export

@@ -2,8 +2,9 @@
 """Keep export_presets.cfg in sync with release-please version and git history.
 
 Usage:
-  sync_version.py --check   # CI gate: version.txt == export_presets.cfg version/name
-  sync_version.py           # build step: also stamp version/code = commit count
+  sync_version.py --check-format  # PR gate: both version strings are valid semver
+  sync_version.py --check         # post-stamp gate: version.txt == export_presets.cfg
+  sync_version.py                 # build step: stamp name/code
 """
 import argparse
 import pathlib
@@ -37,11 +38,20 @@ def commit_count() -> int:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--check-format", action="store_true")
     args = ap.parse_args()
 
     version = read_version()
     text = PRESETS.read_text(encoding="utf-8")
     preset_version = read_preset_version(text)
+    semver = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
+
+    if args.check_format:
+        for label, value in (("version.txt", version), ("export_presets.cfg", preset_version)):
+            if not semver.match(value):
+                raise SystemExit(f"invalid semver in {label}: {value}")
+        print(f"semver format ok: version.txt={version}, export_presets.cfg={preset_version}")
+        return
 
     if args.check:
         if preset_version != version:
