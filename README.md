@@ -1,0 +1,61 @@
+# 苍洱开放世界 · CangEr Open World
+
+Android 上的 3D 写实向开放世界原型。第三人称探索、驾驶、昼夜循环，
+由 GitHub Actions 自动导出签名 ARM64 APK 并发布 Release。
+
+## 拿来主义：本项目由什么组成
+
+不手搓引擎，全部站在现成开源项目与公开资产上：
+
+| 组成 | 来源 | 许可 |
+|---|---|---|
+| 玩法底图（玩家/武器/NPC/载具/城市/触屏 UI/存档/昼夜） | [ShivamKR12/GTA-Mobile](https://github.com/ShivamKR12/GTA-Mobile) | MIT（见 `LICENCE.txt`） |
+| 引擎 | Godot 4.4.1-stable，Mobile (Vulkan) 渲染器 | MIT |
+| 程序化城市扩展 | 上游 `Scripts/city_generator.gd`（`@tool` 生成器），加运行时种子扩展 | MIT |
+| HDRI 天光 | 上游自带的 `addons/scene_texture/StinsonBeach.hdr`（HDRI Haven / Poly Haven 系，CC0） | CC0 |
+| CI 导出 | [firebelley/godot-export](https://github.com/firebelley/godot-export) v5.2.1 | 见上游 |
+| 发版 | [release-please](https://github.com/googleapis/release-please) v4 | Apache-2.0 |
+
+## 写实渲染升级
+
+在底图基础上改了 `Scripts/simple_day_night.gd`：
+
+- `PanoramaSkyMaterial` + HDRI 全景做天光（IBL），替代纯色程序化天空
+- ACES 色调映射、随昼夜联动的曝光与暖色低角度太阳
+- 远景雾（雾色/密度随昼夜变化）遮盖世界边界、增强空气透视
+- 默认开启动态阴影（选项菜单可在低端机关闭）
+- 一天 10 分钟（上游 60 秒），配街道灯全局 shader uniform
+
+## 开放世界扩展
+
+- 上游静态城市保持不动，`scenes/Main.tscn` 追加 `City Expansion` 节点，
+  运行时按固定种子调用现成 `city_generator.gd` 生成 20×20 格扩展城区
+- 世界边界从约 90×60m 扩到约 280×205m，可行走/驾驶区域显著增大
+- 遮挡剔除、ETC2/ASTC 贴图压缩、ARM64 单架构导出保持不变
+
+## 跑起来
+
+- 桌面：Godot 4.4.1-stable 导入 `project.godot`，渲染器选 Mobile，F5
+- 手机：从 Releases 下载 `CangErOpenWorld.apk`，Android 9+ / ARM64，`adb install -r`
+- 操作：左侧虚拟摇杆移动，右侧按钮跳跃/攻击/驾驶，选项菜单可切阴影与天空风格
+
+## CI / 发版体系（2026 方案）
+
+| 工作流 | 作用 |
+|---|---|
+| `ci.yml` | actionlint + zizmor 审工作流；Godot headless 导入并检查 GDScript 解析 |
+| `android.yml` | 每次 `main` 推送导出签名 APK，上传 14 天 artifact |
+| `release.yml` | release-please 维护 Release PR/CHANGELOG/tag；合并后自动构建并把 APK 挂到 release |
+
+维护约定：
+
+- 所有第三方 Action 固定到完整 commit SHA，配 Dependabot（`github-actions` 周更 + 7 天 cooldown）自动提更新
+- workflow 级 `permissions: {}` 兜底，按 job 最小授权；`concurrency` 与 `timeout-minutes` 全覆盖
+- Conventional Commits 驱动版本与 CHANGELOG；`version.txt` 由 release-please `extra-files` 同步
+- CODEOWNERS、issue/PR 模板、贡献指南、安全策略、pre-commit 钩子齐备
+
+## 许可
+
+上游代码与资产按 `LICENCE.txt`（MIT，Copyright (c) 2023 Manik Sharma）保留声明；
+新增代码同样以 MIT 提供。CC0 素材可自由商用，无需署名。
+CI 生成的 keystore 仅用于自动构建，不作为发布资产分发。

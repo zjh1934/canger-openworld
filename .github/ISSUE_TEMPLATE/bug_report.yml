@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a crash, rendering issue or gameplay problem
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device / Android version
+      placeholder: "e.g. Pixel 8 / Android 15"
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build / release
+      placeholder: "e.g. v0.1.0 or main CI artifact"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected / actual
+    validations:
+      required: true

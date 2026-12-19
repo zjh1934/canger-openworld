@@ -1,0 +1,19 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+*.keystore
+transcript.txt
+
+# CI / local build outputs
+/dist/
+/export/
+*.apk
+*.aab
+*.zip
+*.pck
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp

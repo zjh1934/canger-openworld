@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="GameSave" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/game_save.gd" id="1_dvlvu"]
+
+[resource]
+script = ExtResource("1_dvlvu")
+money = 303
+position = Vector3(41.5342, 0.350383, 19.4807)
+purchases = Array[String]([])

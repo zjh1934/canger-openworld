@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-lint:
+    name: Workflow lint (actionlint + zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install linters
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          pipx install zizmor==1.33.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: actionlint
+        run: actionlint -color
+      - name: zizmor
+        run: zizmor --offline --format github .github/workflows/
+
+  project-check:
+    name: Godot import & GDScript parse check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Cache Godot editor binary
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          key: godot-4.4.1-stable-linux-x86_64
+      - name: Download Godot 4.4.1
+        run: |
+          mkdir -p /tmp/godot
+          BIN=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          if [ ! -f "$BIN" ]; then
+            curl -fsSL -o /tmp/godot/godot.zip \
+              https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+            unzip -q -o /tmp/godot/godot.zip -d /tmp/godot
+            rm -f /tmp/godot/godot.zip
+          fi
+          chmod +x "$BIN"
+      - name: Import project and parse scripts
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          BIN=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          timeout 240 "$BIN" --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -qiE 'SCRIPT ERROR|Parse Error|ERROR: .*\.gd' /tmp/godot-import.log; then
+            echo "::error::GDScript parse/import errors detected"
+            exit 1
+          fi

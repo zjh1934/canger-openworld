@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a new gameplay or world feature
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the game do?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Reusable open-source project / asset (if any)
+      description: 优先复用现成开源项目与 CC0 素材，附仓库或素材地址
