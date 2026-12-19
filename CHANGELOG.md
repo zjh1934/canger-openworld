@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/zjh1934/canger-openworld/compare/v0.1.2...v0.1.3) (2026-12-19)
+
+
+### Performance Improvements
+
+* 移动端帧预算改为按距离与按状态激活 ([13928f9](https://github.com/zjh1934/canger-openworld/commit/13928f9c46bac42871017dab547fd2c41b33c219))
+
 ## [0.1.2](https://github.com/zjh1934/canger-openworld/compare/v0.1.1...v0.1.2) (2026-12-19)
 
 
