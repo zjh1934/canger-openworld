@@ -10,7 +10,7 @@
   "extra-files": [
     {
       "type": "generic",
-      "path": "version.txt"
+      "path": "export_presets.cfg"
     }
   ],
   "packages": {

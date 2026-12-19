@@ -51,9 +51,10 @@ Android 上的 3D 写实向开放世界原型。第三人称探索、驾驶、�
 
 - 所有第三方 Action 固定到完整 commit SHA，配 Dependabot（`github-actions` 周更 + 7 天 cooldown）自动提更新
 - workflow 级 `permissions: {}` 兜底，按 job 最小授权；`concurrency` 与 `timeout-minutes` 全覆盖
-- Conventional Commits 驱动版本与 CHANGELOG；`version.txt` 由 release-please `extra-files` 同步
+- Conventional Commits 驱动版本与 CHANGELOG；`version.txt` 由 release-please 的 `simple` 策略直接管理，
+  `export_presets.cfg` 通过 `extra-files` 的 `x-release-please-start-version` 注释块同步（Godot 只忽略整行 `;` 注释）
 - `scripts/ci/sync_version.py` 在每次构建前把 `version/name` 与 `version/code`（commit 计数）写入导出预设，
-  CI 里以 `--check` 做一致性门禁
+  CI 里以 `--check` 做严格一致性门禁，`--check-format` 兜底校验 semver 格式
 - 签名 keystore 以 GitHub Actions secret 持久化，所有版本签名一致；`version/code` 单调递增，可直接覆盖安装
 - 发布顺序是 draft → 上传资产 → 发布，配合仓库的 **immutable releases**：已发布版本的 tag 与资产不可改
 - CODEOWNERS、issue/PR 模板、贡献指南、安全策略、pre-commit 钩子齐备
