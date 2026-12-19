@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/zjh1934/canger-openworld/compare/v0.1.1...v0.1.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* 发版 PR 同步导出预设版本，消除仓库内版本漂移 ([75c0a61](https://github.com/zjh1934/canger-openworld/commit/75c0a6137ad96437b858a98d90e8469dce2f0144))
+
 ## [0.1.1](https://github.com/zjh1934/canger-openworld/compare/v0.1.0...v0.1.1) (2026-12-19)
 
 
