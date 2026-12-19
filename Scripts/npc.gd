@@ -24,8 +24,14 @@ var texture: Texture2D
 @export var attack_range := 2.0
 @export var attack_cooldown := 1.2
 
+## 开放世界 LOD：超出该半径的 NPC 冻结动画树与导航代理，只做低频唤醒检查。
+@export var deactivation_distance := 70.0
+@export var cull_check_interval := 0.5
+
 var attack_timer := 0.0
 var path_update_timer := 0.0
+var _far_from_player := false
+var _cull_timer := 0.0
 var player: CharacterBody3D = null
 var weapon_index := 0
 @onready var weapon_holder: BoneAttachment3D = $"normal-man-a/Skeleton3D/Weapon Holder"
@@ -67,12 +73,23 @@ func change_state(new_state: State):
 
 func _physics_process(delta: float):
 	if current_state == State.DEAD: return
-	
-	if attack_timer > 0: attack_timer -= delta
-	
-	if not player or not player.is_inside_tree():
+
+	if not player or not is_instance_valid(player) or not player.is_inside_tree():
 		player = get_tree().get_first_node_in_group("Player")
-	
+
+	_cull_timer -= delta
+	if _cull_timer <= 0.0:
+		_cull_timer = cull_check_interval
+		var should_freeze := false
+		if player and is_instance_valid(player):
+			should_freeze = global_position.distance_squared_to(player.global_position) > deactivation_distance * deactivation_distance
+		if should_freeze != _far_from_player:
+			_set_far_state(should_freeze)
+	if _far_from_player:
+		return
+
+	if attack_timer > 0: attack_timer -= delta
+
 	match current_state:
 		State.IDLE:
 			# Do nothing, await timer to switch back to patrol
@@ -96,6 +113,11 @@ func _physics_process(delta: float):
 					
 		State.FLEE:
 			move_along_path(run_speed, delta)
+
+func _set_far_state(far: bool) -> void:
+	_far_from_player = far
+	animation_tree.active = not far
+	navigation_agent.set_physics_process(not far)
 
 func move_along_path(speed: float, delta: float):
 	var next_pos: Vector3 = navigation_agent.get_next_path_position()

@@ -33,6 +33,29 @@ Android 上的 3D 写实向开放世界原型。第三人称探索、驾驶、�
 - 世界边界从约 90×60m 扩到约 295×210m，可行走/驾驶区域显著增大
 - 遮挡剔除、ETC2/ASTC 贴图压缩、ARM64 单架构导出保持不变
 
+## 移动端帧预算（按距离/按状态激活）
+
+原型最大的隐患不是画质而是"全量常驻"：扩展城区一次性实例化 20×20 网格、
+全部挂进场景树常驻渲染列表；零能量的月光仍跑一套方向光阴影；昼夜每帧
+写 Environment 与全局 shader uniform；10 个 NPC 无论多远都在推进动画树与导航。
+
+| 细节 | 做法 | 参数 |
+|---|---|---|
+| 城区距离剔除 | 统一 `_attach()` 挂载点，递归给 `GeometryInstance3D` 设 `visibility_range_end` | 170 m，滞后 20 m |
+| 剔除与阴影配套 | 阴影最大距离必须小于剔除距离，末端交给雾 | 80 m 阴影 / 白天雾 0.0018 |
+| 方向光阴影 | 默认 PSSM 4 splits 是官方最慢模式，改 2 splits；月光不投阴影 | `SHADOW_PARALLEL_2_SPLITS` |
+| 零能量灯 | Godot 不剔除 `energy=0` 的灯，写实天空下显式 `visible=false` | 见 Godot #56633 |
+| 昼夜更新节流 | 日月旋转逐帧，光照/环境/全局 uniform 写入降频；开局立即应用一次 | 0.1 s（10 Hz） |
+| 远处 NPC LOD | 超出半径冻结 `AnimationTree` 与 `NavigationAgent3D`，低频唤醒 | 70 m / 0.5 s 检查 |
+
+两个必须分清的路径：默认写实天空（HDRI）不依赖灯光槽位，可以安全隐藏日月；
+选项菜单切到风格化天空时 `sky.gdshader` 靠 `LIGHT0/LIGHT1_ENABLED` 画日月，
+因此该分支保持两灯常驻可见，只关闭无意义的阴影 pass。
+
+`scripts/ci/check_perf_budget.py` 把这些不变量（含 `shadow < city_cull`、
+节流频率、编辑器生成不受剔除影响）做成 CI 门禁；`ci.yml` 还会用 headless
+真跑主场景 120 帧，让城市生成与昼夜/NPC 初始化实际执行一遍。
+
 ## 跑起来
 
 - 桌面：Godot 4.4.1-stable 导入 `project.godot`，渲染器选 Mobile，F5

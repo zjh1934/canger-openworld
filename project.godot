@@ -13,7 +13,7 @@ config_version=5
 config/name="苍洱开放世界"
 config/description="Android 开放世界 3D 写实原型 · 基于 GTA-Mobile (MIT) 与 Godot 4.4 Mobile/Vulkan"
 run/main_scene="uid://cx6twok4irwsu"
-config/features=PackedStringArray("4.4", "Forward Plus")
+config/features=PackedStringArray("4.4", "Mobile")
 config/icon="uid://da2epptjksf4j"
 
 [autoload]

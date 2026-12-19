@@ -7,6 +7,8 @@ transcript.txt
 # CI / local build outputs
 /dist/
 /export/
+__pycache__/
+*.pyc
 *.apk
 *.aab
 *.zip

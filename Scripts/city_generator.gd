@@ -22,6 +22,14 @@ extends Node3D
 @export var generate_on_ready: bool = false
 @export var world_seed: int = 20261219
 
+@export_group("Runtime Culling")
+## 相机超出该距离（世界米）后隐藏城区实例。与远景雾、阴影距离配套。
+@export var runtime_culling_enabled: bool = true
+@export var runtime_visibility_end: float = 170.0
+## FADE_DISABLED 时作为滞后距离，避免玩家在阈值边缘来回走时反复显隐。
+## Mobile 渲染器忽略 transparency，故不使用 FADE_SELF。
+@export var runtime_visibility_end_margin: float = 20.0
+
 func _ready() -> void:
 	if generate_on_ready and not Engine.is_editor_hint():
 		seed(world_seed)
@@ -60,6 +68,23 @@ func clear_all():
 	for i in range(children.size() - 1, -1, -1):
 		children[i].free()
 	print("City Cleared!")
+
+## 统一挂载点：编辑器生成与运行时生成共用，运行时额外附加距离剔除。
+func _attach(inst: Node3D, root: Node, pos: Vector3, rot_y: float = 0.0) -> void:
+	add_child(inst)
+	if root: inst.owner = root
+	inst.position = pos
+	inst.rotation.y = rot_y
+	if runtime_culling_enabled and not Engine.is_editor_hint():
+		_apply_visibility_range(inst)
+
+func _apply_visibility_range(node: Node) -> void:
+	for child in node.get_children():
+		if child is GeometryInstance3D:
+			child.visibility_range_end = runtime_visibility_end
+			child.visibility_range_end_margin = runtime_visibility_end_margin
+			child.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		_apply_visibility_range(child)
 
 func generate():
 	clear_all()
@@ -145,15 +170,10 @@ func generate():
 					rot_y = 0.0 if (n or s) else PI/2.0
 					
 				if mesh_inst:
-					add_child(mesh_inst)
-					if root: mesh_inst.owner = root
-					mesh_inst.position = pos
-					mesh_inst.rotation.y = rot_y
+					_attach(mesh_inst, root, pos, rot_y)
 			else:
 				var base = base_scene.instantiate()
-				add_child(base)
-				if root: base.owner = root
-				base.position = pos
+				_attach(base, root, pos)
 				
 				# Smart Building Placement (Distance to 2D pruned roads)
 				var dist_n = 99; for i in range(1, z + 1): if road_map[x][z-i]: dist_n = i; break
@@ -170,10 +190,7 @@ func generate():
 						var prop_count = randi_range(1, 3)
 						for i in range(prop_count):
 							var prop = loaded_props.pick_random().instantiate()
-							add_child(prop)
-							if root: prop.owner = root
-							prop.position = pos + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
-							prop.rotation.y = randf() * PI * 2.0
+							_attach(prop, root, pos + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)), randf() * PI * 2.0)
 				else:
 					var touches = []
 					if dist_n == 1: touches.append(PI)
@@ -185,17 +202,11 @@ func generate():
 					
 					if randf() > 0.2 and loaded_buildings.size() > 0:
 						var bldg = loaded_buildings.pick_random().instantiate()
-						add_child(bldg)
-						if root: bldg.owner = root
-						bldg.position = pos
-						bldg.rotation.y = face_rot
+						_attach(bldg, root, pos, face_rot)
 					elif loaded_props.size() > 0:
 						var prop_count = randi_range(1, 2)
 						for i in range(prop_count):
 							var prop = loaded_props.pick_random().instantiate()
-							add_child(prop)
-							if root: prop.owner = root
-							prop.position = pos + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
-							prop.rotation.y = randf() * PI * 2.0
+							_attach(prop, root, pos + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)), randf() * PI * 2.0)
 	
 	print("Organic Procedural City Generated! Blocks: ", grid_width, "x", grid_height)

@@ -35,7 +35,7 @@ jobs:
         run: zizmor --offline --format github .github/workflows/
 
   project-check:
-    name: Godot import, script parse & version consistency
+    name: Godot import, smoke run & consistency gates
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -48,6 +48,8 @@ jobs:
         run: |
           python3 scripts/ci/sync_version.py --check-format
           python3 scripts/ci/sync_version.py --check
+      - name: Frame budget invariants
+        run: python3 scripts/ci/check_perf_budget.py
       - name: Cache Godot editor binary
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -71,5 +73,15 @@ jobs:
           timeout 240 "$BIN" --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log
           if grep -qiE 'SCRIPT ERROR|Parse Error|ERROR: .*\.gd' /tmp/godot-import.log; then
             echo "::error::GDScript parse/import errors detected"
+            exit 1
+          fi
+      - name: Headless smoke run (main scene)
+        run: |
+          BIN=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          # Actually instantiates Main.tscn: runs city generation, day/night
+          # throttle, NPC spawner and the culling setup for 120 frames.
+          timeout 240 "$BIN" --headless --path . --quit-after 120 2>&1 | tee /tmp/godot-run.log
+          if grep -qiE 'SCRIPT ERROR|Parse Error|ERROR: .*\.gd|Cannot call method|Invalid (get|set) index' /tmp/godot-run.log; then
+            echo "::error::runtime errors detected while running the main scene"
             exit 1
           fi

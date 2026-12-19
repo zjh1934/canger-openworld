@@ -27,6 +27,10 @@
 合并 Release PR 后流程为：建 draft release → 构建并挂载 APK → 发布（仓库已启用 immutable releases）。
 `version.txt` 是版本真相来源（release-please `simple` 策略管理）；`export_presets.cfg` 的
 `version/name` 由注释块注解同步进 Release PR，`version/code` 由 `scripts/ci/sync_version.py` 按 commit 计数在构建时写入。
+
+CI 除 actionlint / zizmor / Godot 导入外，还有两道门禁：`scripts/ci/check_perf_budget.py`
+校验移动端帧预算不变量（阴影距离、城区剔除距离、节流频率、编辑器生成不受影响），
+以及 headless 实跑主场景 120 帧。改渲染/生成/NPC 相关脚本时请一并跑这两个检查。
 签名 keystore 存放在 Actions secret `ANDROID_KEYSTORE_BASE64`，本地导出如需签名请自行放置
 `release.keystore` / `debug.keystore`（已 gitignore）。
 
