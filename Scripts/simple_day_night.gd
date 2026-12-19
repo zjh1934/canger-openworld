@@ -141,7 +141,7 @@ func _configure_environment() -> void:
 func _on_settings_changed() -> void:
 	if not _settings: return
 	_shadows_enabled = _settings.shadows_enabled
-	var sky_changed := _sky_shader_mode != _settings.use_sky_shader
+	var sky_changed: bool = _sky_shader_mode != bool(_settings.use_sky_shader)
 	_sky_shader_mode = _settings.use_sky_shader
 	if sky_changed:
 		_configure_environment()
