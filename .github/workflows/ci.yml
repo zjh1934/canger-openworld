@@ -74,6 +74,9 @@ jobs:
           BIN=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           timeout 240 "$BIN" --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log
           if grep -qiE 'SCRIPT ERROR|Parse Error|ERROR: .*\.gd' /tmp/godot-import.log; then
+            grep -iE 'SCRIPT ERROR|Parse Error|ERROR: .*\.gd' /tmp/godot-import.log | head -20 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
             echo "::error::GDScript parse/import errors detected"
             exit 1
           fi
