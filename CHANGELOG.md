@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/zjh1934/canger-openworld/compare/v0.1.0...v0.1.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* 稳定签名、版本码与不可变发版链路 ([03ad96f](https://github.com/zjh1934/canger-openworld/commit/03ad96f4668d94e5181d9164e443e988c9ca8837))
+
 ## 0.1.0 (2026-12-19)
 
 
