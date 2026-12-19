@@ -24,7 +24,10 @@
 | `feat!:` / `BREAKING CHANGE:` | 破坏性变更 |
 
 合并到 `main` 后 release-please 自动维护 Release PR（版本、CHANGELOG、tag）；
-合并 Release PR 即发布，并自动构建、挂载 Android APK 到该 release。
+合并 Release PR 后流程为：建 draft release → 构建并挂载 APK → 发布（仓库已启用 immutable releases）。
+`version.txt` 是版本真相来源，`version/code` 由 `scripts/ci/sync_version.py` 按 commit 计数写入导出预设。
+签名 keystore 存放在 Actions secret `ANDROID_KEYSTORE_BASE64`，本地导出如需签名请自行放置
+`release.keystore` / `debug.keystore`（已 gitignore）。
 
 ## 校验
 

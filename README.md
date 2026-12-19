@@ -13,8 +13,8 @@ Android 上的 3D 写实向开放世界原型。第三人称探索、驾驶、�
 | 引擎 | Godot 4.4.1-stable，Mobile (Vulkan) 渲染器 | MIT |
 | 程序化城市扩展 | 上游 `Scripts/city_generator.gd`（`@tool` 生成器），加运行时种子扩展 | MIT |
 | HDRI 天光 | 上游自带的 `addons/scene_texture/StinsonBeach.hdr`（HDRI Haven / Poly Haven 系，CC0） | CC0 |
-| CI 导出 | [firebelley/godot-export](https://github.com/firebelley/godot-export) v5.2.1 | 见上游 |
-| 发版 | [release-please](https://github.com/googleapis/release-please) v4 | Apache-2.0 |
+| CI 导出 | [firebelley/godot-export](https://github.com/firebelley/godot-export) v8.0.0 | 见上游 |
+| 发版 | [release-please](https://github.com/googleapis/release-please-action) v5.0.2 | Apache-2.0 |
 
 ## 写实渲染升级
 
@@ -30,32 +30,36 @@ Android 上的 3D 写实向开放世界原型。第三人称探索、驾驶、�
 
 - 上游静态城市保持不动，`scenes/Main.tscn` 追加 `City Expansion` 节点，
   运行时按固定种子调用现成 `city_generator.gd` 生成 20×20 格扩展城区
-- 世界边界从约 90×60m 扩到约 280×205m，可行走/驾驶区域显著增大
+- 世界边界从约 90×60m 扩到约 295×210m，可行走/驾驶区域显著增大
 - 遮挡剔除、ETC2/ASTC 贴图压缩、ARM64 单架构导出保持不变
 
 ## 跑起来
 
 - 桌面：Godot 4.4.1-stable 导入 `project.godot`，渲染器选 Mobile，F5
-- 手机：从 Releases 下载 `CangErOpenWorld.apk`，Android 9+ / ARM64，`adb install -r`
+- 手机：从 Releases 直接下载 `.apk`，Android 9+ / ARM64，`adb install -r`
 - 操作：左侧虚拟摇杆移动，右侧按钮跳跃/攻击/驾驶，选项菜单可切阴影与天空风格
 
 ## CI / 发版体系（2026 方案）
 
 | 工作流 | 作用 |
 |---|---|
-| `ci.yml` | actionlint + zizmor 审工作流；Godot headless 导入并检查 GDScript 解析 |
-| `android.yml` | 每次 `main` 推送导出签名 APK，上传 14 天 artifact |
-| `release.yml` | release-please 维护 Release PR/CHANGELOG/tag；合并后自动构建并把 APK 挂到 release |
+| `ci.yml` | actionlint + zizmor 审工作流；版本一致性；Godot headless 导入与 GDScript 解析 |
+| `android.yml` | 每次 `main` 推送导出签名 APK，上传 14 天 artifact；手动 dispatch 可补挂到指定 release |
+| `release.yml` | release-please 维护 Release PR/CHANGELOG/tag；合并后建 **draft**、挂 APK、再发布 |
 
 维护约定：
 
 - 所有第三方 Action 固定到完整 commit SHA，配 Dependabot（`github-actions` 周更 + 7 天 cooldown）自动提更新
 - workflow 级 `permissions: {}` 兜底，按 job 最小授权；`concurrency` 与 `timeout-minutes` 全覆盖
 - Conventional Commits 驱动版本与 CHANGELOG；`version.txt` 由 release-please `extra-files` 同步
+- `scripts/ci/sync_version.py` 在每次构建前把 `version/name` 与 `version/code`（commit 计数）写入导出预设，
+  CI 里以 `--check` 做一致性门禁
+- 签名 keystore 以 GitHub Actions secret 持久化，所有版本签名一致；`version/code` 单调递增，可直接覆盖安装
+- 发布顺序是 draft → 上传资产 → 发布，配合仓库的 **immutable releases**：已发布版本的 tag 与资产不可改
 - CODEOWNERS、issue/PR 模板、贡献指南、安全策略、pre-commit 钩子齐备
 
 ## 许可
 
 上游代码与资产按 `LICENCE.txt`（MIT，Copyright (c) 2023 Manik Sharma）保留声明；
 新增代码同样以 MIT 提供。CC0 素材可自由商用，无需署名。
-CI 生成的 keystore 仅用于自动构建，不作为发布资产分发。
+CI keystore 仅存在于 Actions secret，不作为发布资产分发。
