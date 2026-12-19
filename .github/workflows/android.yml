@@ -70,17 +70,22 @@ jobs:
       - name: Attach APK to a release (manual dispatch)
         if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           ls -la dist
           apk=$(find dist -maxdepth 1 -name '*.apk' -print -quit)
-          test -n "$apk"
-          rel_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$TAG" --jq .id)
-          curl -fsS -X POST \
+          if [ -z "$apk" ]; then echo "::error::no apk in dist"; exit 1; fi
+          if ! out=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$TAG" --jq .id 2>&1); then
+            echo "::error::gh api failed: ${out: -600}"; exit 1
+          fi
+          rel_id=$out
+          if ! out=$(curl -sS -X POST \
             -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "Content-Type: application/vnd.android.package-archive" \
             --data-binary "@${apk}" \
-            "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${rel_id}/assets?name=$(basename "$apk")" \
-            | python3 -c "import sys,json;d=json.load(sys.stdin);print('uploaded',d['name'],d['size'])"
+            "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${rel_id}/assets?name=$(basename "$apk")" 2>&1); then
+            echo "::error::upload failed: ${out: -600}"; exit 1
+          fi
+          echo "$out" | python3 -c "import sys,json;d=json.load(sys.stdin);print('uploaded',d['name'],d['size'])" || { echo "::error::bad upload response: ${out: -600}"; exit 1; }
