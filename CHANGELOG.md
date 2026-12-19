@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4](https://github.com/zjh1934/canger-openworld/compare/v0.1.3...v0.1.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* 打通存档与设置的持久化闭环 ([c503de1](https://github.com/zjh1934/canger-openworld/commit/c503de1958a08b31af2069750355dfbe3cae84f0))
+* 显式标注 sky_changed 类型以避免 GDScript 推断失败 ([2d6f71b](https://github.com/zjh1934/canger-openworld/commit/2d6f71b099695930e3ef73eaa4357057a07825e9))
+
 ## [0.1.3](https://github.com/zjh1934/canger-openworld/compare/v0.1.2...v0.1.3) (2026-12-19)
 
 
